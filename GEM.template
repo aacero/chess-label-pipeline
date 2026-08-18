@@ -1,0 +1,17 @@
+# Copy this to ~/.config/chess-label-pipeline/GEM and fill in real values:
+#   mkdir -p ~/.config/chess-label-pipeline
+#   cp GEM.template ~/.config/chess-label-pipeline/GEM
+#   chmod 600 ~/.config/chess-label-pipeline/GEM
+#
+# GEM is sourced by hand (`source ~/.config/chess-label-pipeline/GEM`) and
+# also auto-loaded directly by the scripts (drive_book_pipeline.py,
+# sync_to_sheets.py, resolve_review_books.py) if not already in the shell
+# environment. See README.md / WORKFLOW.md for full setup details.
+
+export GEMINI_API_KEY="your-gemini-api-key-here"
+export GOOGLE_BOOKS_API_KEY="your-google-books-api-key-here"
+export CHESS_DRIVE_FOLDER_ID="your-google-drive-folder-id-here"
+
+# --- Printer command reference (not sourced, just a reminder) ---
+# lpstat -p                 # list configured printers / queue names
+# lp -d iDPRTSP420 -o media=Custom.2.25x1.25in labels_latest.pdf

@@ -51,6 +51,14 @@ source ~/.config/chess-label-pipeline/GEM
 
 The scripts default to this location automatically; override with the `CHESS_CREDS_FILE`, `CHESS_TOKEN_FILE`, and `CHESS_GEM_FILE` environment variables if you keep them elsewhere.
 
+**First-time setup:** copy the checked-in `GEM.template` and fill in your real keys/folder ID:
+```bash
+mkdir -p ~/.config/chess-label-pipeline
+cp GEM.template ~/.config/chess-label-pipeline/GEM
+chmod 600 ~/.config/chess-label-pipeline/GEM
+# then edit ~/.config/chess-label-pipeline/GEM with your actual values
+```
+
 ### 4. Run Ingestion Pipeline
 ```bash
 python drive_book_pipeline.py
@@ -110,6 +118,9 @@ python generate_labels.py --all
 ### 8. Physical Thermal Printing
 When the iDPRT SP420 thermal printer is powered on and loaded with 2.25" × 1.25" labels:
 ```bash
+# lpstat -p lists configured printers and their queue names (use this to
+# confirm/find the -d target if it's not iDPRTSP420 on your system)
+lpstat -p
 lp -d iDPRTSP420 -o media=Custom.2.25x1.25in labels_latest.pdf
 ```
 
@@ -130,6 +141,7 @@ lp -d iDPRTSP420 -o media=Custom.2.25x1.25in labels_latest.pdf
 | **`printed_labels.json`** | Tracker preventing duplicate printing of already-printed barcodes. |
 | **`processed_drive_ids.json`** | Tracker preventing re-downloading of already-processed Drive photos. |
 | **`GEM`** | Shell environment file storing API keys and printer command reference. Lives at `~/.config/chess-label-pipeline/GEM`, not in this repo. |
+| **`GEM.template`** | Checked-in placeholder template — copy to `~/.config/chess-label-pipeline/GEM` and fill in real values to set up a new environment. |
 
 **Not in this repo (stored under `~/.config/chess-label-pipeline/` instead):** `credentials.json` (Google OAuth client secret), `token.json` (OAuth token), `GEM` (API keys). Keeping these out of the project directory means they're never at risk of being committed if this repo is put under version control.
 
