@@ -11,6 +11,7 @@ token.json
 GEM
 
 # Generated / ephemeral pipeline artifacts
+archive/
 labels_batch_*.pdf
 labels_latest.pdf
 processed_drive_ids.json
