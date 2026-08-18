@@ -34,7 +34,7 @@ flowchart TD
 - **2×2 grid array** (4 books per photo) or single covers work best.
 
 ### 2. Upload to Google Drive
-- Upload the photos to your designated Google Drive folder (`DRIVE_FOLDER_ID = "1NNcfp7gtlDkYtnyF_r28_3BPKSgtdeAx"`).
+- Upload the photos to your designated Google Drive folder, configured via `CHESS_DRIVE_FOLDER_ID` in `~/.config/chess-label-pipeline/GEM` (falls back to a hardcoded default in each script if unset).
 
 ### 3. Activate Environment & Load Credentials
 Open a terminal and activate the project virtual environment:
@@ -47,7 +47,7 @@ source ~/.config/chess-label-pipeline/GEM
 **Credentials live outside the repo**, at `~/.config/chess-label-pipeline/` (not under `~/src/chess-label-pipeline/`):
 - `credentials.json` — Google OAuth client secret (downloaded from Google Cloud Console)
 - `token.json` — OAuth token, generated/refreshed automatically on first Drive/Sheets auth
-- `GEM` — shell file exporting `GEMINI_API_KEY` and `GOOGLE_BOOKS_API_KEY`, plus the printer command reference
+- `GEM` — shell file exporting `GEMINI_API_KEY`, `GOOGLE_BOOKS_API_KEY`, and `CHESS_DRIVE_FOLDER_ID`, plus the printer command reference
 
 The scripts default to this location automatically; override with the `CHESS_CREDS_FILE`, `CHESS_TOKEN_FILE`, and `CHESS_GEM_FILE` environment variables if you keep them elsewhere.
 

@@ -22,7 +22,10 @@ from google_sync import (
 )
 
 # --- CONFIGURATION ---
-DRIVE_FOLDER_ID = "1NNcfp7gtlDkYtnyF_r28_3BPKSgtdeAx"
+# Drive folder can be overridden via CHESS_DRIVE_FOLDER_ID (set in
+# ~/.config/chess-label-pipeline/GEM); falls back to the original default
+# below if unset.
+DRIVE_FOLDER_ID = os.environ.get("CHESS_DRIVE_FOLDER_ID", "1NNcfp7gtlDkYtnyF_r28_3BPKSgtdeAx")
 CSV_VERIFIED_FILE = "books_verified.csv"
 CSV_REVIEW_FILE = "books_needs_review.csv"
 TRACKER_FILE = "processed_drive_ids.json"
@@ -32,7 +35,8 @@ GEM_FILE = os.environ.get("CHESS_GEM_FILE", os.path.expanduser("~/.config/chess-
 
 
 def auto_load_environment():
-    """Auto-loads GEMINI_API_KEY and GOOGLE_BOOKS_API_KEY from the GEM file if present.
+    """Auto-loads GEMINI_API_KEY, GOOGLE_BOOKS_API_KEY, and CHESS_DRIVE_FOLDER_ID
+    from the GEM file if present.
 
     GEM lives at ~/.config/chess-label-pipeline/GEM (outside the repo tree) by
     default; override the location with CHESS_GEM_FILE.
@@ -48,6 +52,10 @@ def auto_load_environment():
                     val = line.split("=")[1].strip().strip('"')
                     if not os.environ.get("GOOGLE_BOOKS_API_KEY"):
                         os.environ["GOOGLE_BOOKS_API_KEY"] = val
+                elif line.startswith("export CHESS_DRIVE_FOLDER_ID="):
+                    val = line.split("=")[1].strip().strip('"')
+                    if not os.environ.get("CHESS_DRIVE_FOLDER_ID"):
+                        os.environ["CHESS_DRIVE_FOLDER_ID"] = val
 
 
 # --- 1. SCHEMA DEFINITION ---
@@ -204,7 +212,12 @@ def append_to_csv(records: list[dict], output_file: str):
 
 # --- MAIN PIPELINE EXECUTION ---
 def run_pipeline():
+    global DRIVE_FOLDER_ID
     auto_load_environment()
+    # Re-read after auto_load_environment() in case CHESS_DRIVE_FOLDER_ID was
+    # only set via the GEM file (module-level default was evaluated at import,
+    # before GEM was loaded).
+    DRIVE_FOLDER_ID = os.environ.get("CHESS_DRIVE_FOLDER_ID", DRIVE_FOLDER_ID)
 
     if DRIVE_FOLDER_ID == "YOUR_GOOGLE_DRIVE_FOLDER_ID_HERE":
         print("[ERROR] Please replace DRIVE_FOLDER_ID with your actual Google Drive folder ID.")

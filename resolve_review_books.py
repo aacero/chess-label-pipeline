@@ -12,7 +12,7 @@ from google_sync import (
     append_or_update_sheet_records
 )
 
-DRIVE_FOLDER_ID = "1NNcfp7gtlDkYtnyF_r28_3BPKSgtdeAx"
+DRIVE_FOLDER_ID = os.environ.get("CHESS_DRIVE_FOLDER_ID", "1NNcfp7gtlDkYtnyF_r28_3BPKSgtdeAx")
 CSV_REVIEW_FILE = "books_needs_review.csv"
 CSV_VERIFIED_FILE = "books_verified.csv"
 
@@ -151,6 +151,7 @@ def resolve_review_file(review_file: str = CSV_REVIEW_FILE,
 
 
 def main():
+    global DRIVE_FOLDER_ID
     parser = argparse.ArgumentParser(
         description="Automates supplementary ISBN lookups for books in books_needs_review.csv."
     )
@@ -191,6 +192,10 @@ def main():
                     os.environ["GEMINI_API_KEY"] = line.split("=")[1].strip().strip('"')
                 elif line.startswith("export GOOGLE_BOOKS_API_KEY="):
                     os.environ["GOOGLE_BOOKS_API_KEY"] = line.split("=")[1].strip().strip('"')
+                elif line.startswith("export CHESS_DRIVE_FOLDER_ID="):
+                    os.environ["CHESS_DRIVE_FOLDER_ID"] = line.split("=")[1].strip().strip('"')
+
+    DRIVE_FOLDER_ID = os.environ.get("CHESS_DRIVE_FOLDER_ID", DRIVE_FOLDER_ID)
 
     resolve_review_file(
         review_file=args.review_file,
