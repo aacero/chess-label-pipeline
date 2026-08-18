@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets (should live in ~/.config/chess-label-pipeline/, but ignore
+# defensively in case a copy ever lands here)
+credentials.json
+token.json
+GEM
+
+# Generated / ephemeral pipeline artifacts
+labels_batch_*.pdf
+labels_latest.pdf
+processed_drive_ids.json
+printed_labels.json
+first_run_errors.txt
+
+# Editor / OS cruft
+.DS_Store
+*.swp

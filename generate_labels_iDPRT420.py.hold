@@ -1,0 +1,129 @@
+import csv
+import os
+from io import BytesIO
+import barcode
+from barcode.writer import ImageWriter
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+# 203 DPI Dimensions for 2.25" x 1.25"
+LABEL_WIDTH = 456
+LABEL_HEIGHT = 254
+MARGIN_X = 16
+
+def get_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    """Loads system TrueType fonts with robust fallback."""
+    font_candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf" if bold else "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf",
+        "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf",
+        "arialbd.ttf" if bold else "arial.ttf"
+    ]
+    for font_name in font_candidates:
+        try:
+            return ImageFont.truetype(font_name, size)
+        except (IOError, OSError):
+            continue
+    return ImageFont.load_default()
+
+
+def create_label(title: str, author: str, code_str: str) -> Image.Image:
+    # 1. Initialize canvas in RGB for clean typography rendering
+    canvas = Image.new("RGB", (LABEL_WIDTH, LABEL_HEIGHT), color=(255, 255, 255))
+    draw = ImageDraw.Draw(canvas)
+    
+    font_title = get_font(20, bold=True)
+    font_author = get_font(15, bold=False)
+    font_code = get_font(17, bold=True)
+
+    # 2. Draw Title (Clean truncation)
+    title_clean = title.strip()
+    title_text = title_clean if len(title_clean) <= 30 else title_clean[:27] + "..."
+    draw.text((MARGIN_X, 18), title_text, font=font_title, fill=(0, 0, 0))
+
+    # 3. Draw Author
+    author_clean = author.strip()
+    author_text = author_clean if len(author_clean) <= 36 else author_clean[:33] + "..."
+    draw.text((MARGIN_X, 48), author_text, font=font_author, fill=(0, 0, 0))
+
+    # 4. Determine Symbology (EAN-13 vs Code 128)
+    clean_digits = "".join(filter(str.isdigit, code_str))
+    use_ean13 = (len(clean_digits) == 13 and code_str.strip().isdigit())
+    
+    barcode_type = "ean13" if use_ean13 else "code128"
+    code_data = clean_digits if use_ean13 else code_str.strip()
+    
+    # 5. Render Barcode at Exact 2-Dot Module Width (0.25mm @ 203 DPI)
+    writer = ImageWriter()
+    writer_options = {
+        "module_width": 0.25,      # Exactly 2 printhead dots wide (1.998 dots)
+        "module_height": 11.0,     # Bar height (~88 px)
+        "quiet_zone": 1.0,
+        "margin_top": 0.0,
+        "margin_bottom": 0.0,
+        "dpi": 203,
+        "write_text": False        # Suppress python-barcode's default font
+    }
+    
+    code_class = barcode.get_barcode_class(barcode_type)
+    code_instance = code_class(code_data, writer=writer)
+    
+    bc_buffer = BytesIO()
+    code_instance.write(bc_buffer, options=writer_options)
+    bc_buffer.seek(0)
+    
+    bc_img = Image.open(bc_buffer).convert("RGB")
+    
+    # Crop tightly to black ink boundaries
+    inverted = ImageOps.invert(bc_img.convert("L"))
+    bbox = inverted.getbbox()
+    bc_cropped = bc_img.crop(bbox) if bbox else bc_img
+
+    # Center barcode horizontally
+    bc_w, bc_h = bc_cropped.size
+    bc_x = max(MARGIN_X, (LABEL_WIDTH - bc_w) // 2)
+    bc_y = 80
+    canvas.paste(bc_cropped, (bc_x, bc_y))
+
+    # 6. Human-Readable String Underneath
+    label_footer = f"ISBN {code_str.strip()}" if use_ean13 else f"ID: {code_str.strip()}"
+    text_bbox = draw.textbbox((0, 0), label_footer, font=font_code)
+    text_width = text_bbox[2] - text_bbox[0]
+    
+    footer_x = (LABEL_WIDTH - text_width) // 2
+    footer_y = bc_y + bc_h + 12
+    draw.text((footer_x, footer_y), label_footer, font=font_code, fill=(0, 0, 0))
+
+    # 7. Convert to Pure 1-Bit Monochrome (Zero Dithering / Hard Binary Edge)
+    monochrome_canvas = canvas.convert("L").point(lambda x: 0 if x < 160 else 255, mode="1")
+    return monochrome_canvas
+
+
+def batch_generate_pdf(csv_file="books_to_print.csv", output_pdf="labels_2x1.25.pdf"):
+    if not os.path.exists(csv_file):
+        print(f"[ERROR] CSV file '{csv_file}' not found.")
+        return
+
+    labels = []
+    with open(csv_file, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            code_val = row.get("isbn") or row.get("id") or ""
+            if code_val.strip():
+                label_1bit = create_label(row["title"], row["author"], code_val)
+                # Convert to RGB mode for standard PDF container embedding
+                labels.append(label_1bit.convert("RGB"))
+                
+    if labels:
+        labels[0].save(
+            output_pdf, 
+            save_all=True, 
+            append_images=labels[1:], 
+            resolution=203.0
+        )
+        print(f"Successfully generated {len(labels)} calibrated label(s) in '{output_pdf}'.")
+    else:
+        print("[WARNING] No valid book records found to generate labels.")
+
+if __name__ == "__main__":
+    batch_generate_pdf()
