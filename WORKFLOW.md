@@ -1,5 +1,7 @@
 # Chess Library Ingestion & Label Pipeline: Complete Workflow Guide
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 An automated pipeline to ingest chess book covers from Google Drive, perform OCR and multi-source ISBN verification, maintain a live Google Sheets catalog, auto-file processed images, and generate ready-to-print thermal barcode labels.
 
 ---
